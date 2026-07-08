@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="text-center py-5">
+    <h2 class="mb-3"><i class="bi bi-database-x"></i> Database Not Available</h2>
+    <p class="lead">The app could not connect to MySQL. Please start your MySQL server and verify the connection settings in the .env file.</p>
+    <pre class="bg-dark text-white p-3 rounded">MYSQL_HOST=localhost
+MYSQL_PORT=3306
+MYSQL_USER=root
+MYSQL_PASSWORD=your_password
+MYSQL_DATABASE=task_manager_db</pre>
+    <a class="btn btn-primary mt-3" href="{{ url_for('auth.login') }}">Try Again</a>
+</div>
+{% endblock %}

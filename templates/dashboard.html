@@ -1,0 +1,243 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-12">
+        <div class="hero-banner card border-0 rounded-4 shadow-lg text-white" style="background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 100%);">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 p-4 p-md-5">
+                <div class="hero-content">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="bi bi-speedometer2 fs-4"></i>
+                        <h2 class="mb-0 fw-bold">Welcome, {{ session['username'] }}</h2>
+                    </div>
+                    <p class="mb-0 fs-6 fw-semibold text-white">Track your work, stay focused, and finish tasks faster.</p>
+                </div>
+                <button class="btn btn-light text-primary fw-semibold px-4 py-2 mt-2 mt-md-0 shadow-sm" data-bs-toggle="modal" data-bs-target="#addTaskModal"><i class="bi bi-plus-lg"></i> Add Task</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3 col-sm-6">
+        <div class="card shadow-sm border-0 rounded-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Total Tasks</h6>
+                <h3 class="fw-bold">{{ total_tasks }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card shadow-sm border-0 rounded-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Completed</h6>
+                <h3 class="fw-bold text-success">{{ completed_tasks }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card shadow-sm border-0 rounded-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted">Pending</h6>
+                <h3 class="fw-bold text-warning">{{ pending_tasks }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card shadow-sm border-0 rounded-4 h-100">
+            <div class="card-body">
+                <h6 class="text-muted">High Priority</h6>
+                <h3 class="fw-bold text-danger">{{ high_priority_tasks }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <h4 class="mb-2 mb-md-0"><i class="bi bi-list-task"></i> Your Tasks</h4>
+                    <div class="d-flex flex-wrap gap-2">
+                        <form class="d-flex gap-2" method="get">
+                            <input type="hidden" name="page" value="1">
+                            <input type="text" class="form-control" name="search" placeholder="Search tasks" value="{{ search }}">
+                            <select class="form-select" name="status">
+                                <option value="">All Status</option>
+                                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                            </select>
+                            <select class="form-select" name="priority">
+                                <option value="">All Priority</option>
+                                <option value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Low</option>
+                                <option value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Medium</option>
+                                <option value="High" {% if priority_filter == 'High' %}selected{% endif %}>High</option>
+                            </select>
+                            <select class="form-select" name="sort">
+                                <option value="due_date" {% if sort_order == 'due_date' %}selected{% endif %}>Sort by Due Date</option>
+                                <option value="created_at" {% if sort_order == 'created_at' %}selected{% endif %}>Sort by Created</option>
+                                <option value="priority" {% if sort_order == 'priority' %}selected{% endif %}>Sort by Priority</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary">Apply</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="progress mb-3" style="height: 10px;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ completion_percentage }}%"></div>
+                </div>
+                <p class="text-muted mb-3">Completion: {{ completion_percentage }}%</p>
+
+                {% if tasks %}
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Priority</th>
+                                <th>Status</th>
+                                <th>Due Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for task in tasks %}
+                            <tr>
+                                <td>
+                                    <strong>{{ task.title }}</strong>
+                                    <div class="text-muted small">{{ task.description }}</div>
+                                </td>
+                                <td><span class="badge bg-{{ 'danger' if task.priority == 'High' else 'warning' if task.priority == 'Medium' else 'secondary' }}">{{ task.priority }}</span></td>
+                                <td><span class="badge bg-{{ 'success' if task.status == 'Completed' else 'info' }}">{{ task.status }}</span></td>
+                                <td>{{ task.due_date or '—' }}</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editTaskModal{{ task.task_id }}"><i class="bi bi-pencil"></i></button>
+                                        <form method="post" action="{{ url_for('tasks.toggle_task', task_id=task.task_id) }}" style="display:inline;">
+                                            <button class="btn btn-outline-success" type="submit"><i class="bi bi-check2-circle"></i></button>
+                                        </form>
+                                        <form method="post" action="{{ url_for('tasks.delete_task', task_id=task.task_id) }}" style="display:inline;" onsubmit="return confirm('Delete this task?');">
+                                            <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        {% for page_num in range(1, total_pages + 1) %}
+                        <li class="page-item {% if page_num == page %}active{% endif %}">
+                            <a class="page-link" href="{{ url_for('tasks.dashboard', page=page_num, search=search, status=status_filter, priority=priority_filter, sort=sort_order) }}">{{ page_num }}</a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-inbox fs-1"></i>
+                    <p class="mt-2">No tasks yet. Add your first task to get started.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{{ url_for('tasks.create_task') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <input type="text" class="form-control" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" name="priority">
+                                <option value="Low">Low</option>
+                                <option value="Medium" selected>Medium</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status">
+                                <option value="Pending" selected>Pending</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Due Date</label>
+                        <input type="date" class="form-control" name="due_date">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% for task in tasks %}
+<div class="modal fade" id="editTaskModal{{ task.task_id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{{ url_for('tasks.update_task', task_id=task.task_id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Title</label>
+                        <input type="text" class="form-control" name="title" value="{{ task.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description">{{ task.description }}</textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" name="priority">
+                                <option value="Low" {% if task.priority == 'Low' %}selected{% endif %}>Low</option>
+                                <option value="Medium" {% if task.priority == 'Medium' %}selected{% endif %}>Medium</option>
+                                <option value="High" {% if task.priority == 'High' %}selected{% endif %}>High</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" name="status">
+                                <option value="Pending" {% if task.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                <option value="Completed" {% if task.status == 'Completed' %}selected{% endif %}>Completed</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Due Date</label>
+                        <input type="date" class="form-control" name="due_date" value="{{ task.due_date or '' }}">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary">Update Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
